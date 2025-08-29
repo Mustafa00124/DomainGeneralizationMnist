@@ -1,0 +1,21 @@
+{
+  "model_name": "fc_erm_5epochs_final",
+  "checkpoint_path": "checkpoints/fc_erm_5epochs_final.pth",
+  "timestamp": "2025-08-29T20:56:44.754837",
+  "domain_results": {
+    "train_domain_0": {
+      "accuracy": 1.0
+    },
+    "train_domain_1": {
+      "accuracy": 1.0
+    },
+    "test_domain": {
+      "accuracy": 0.7216666666666667
+    }
+  },
+  "summary": {
+    "average_training_accuracy": 1.0,
+    "test_accuracy": 0.7216666666666667,
+    "domain_generalization_gap": 0.2783333333333333
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "model_name": "cnn_consensus_parameter_5epochs_final",
+  "checkpoint_path": "checkpoints/cnn_consensus_parameter_5epochs_final.pth",
+  "timestamp": "2025-08-29T20:53:55.751772",
+  "domain_results": {
+    "train_domain_0": {
+      "accuracy": 0.44066666666666665
+    },
+    "train_domain_1": {
+      "accuracy": 0.15466666666666667
+    },
+    "test_domain": {
+      "accuracy": 0.395
+    }
+  },
+  "summary": {
+    "average_training_accuracy": 0.29766666666666663,
+    "test_accuracy": 0.395,
+    "domain_generalization_gap": -0.09733333333333338
+  }
+}
