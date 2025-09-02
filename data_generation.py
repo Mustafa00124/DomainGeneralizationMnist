@@ -37,64 +37,109 @@ class ColorAugmentedMNIST(Dataset):
         else:
             img_rgb = img.copy()
         
+        # Create masks based on original grayscale values (before any modifications)
+        # Background: pixels < 128 (dark pixels)
+        # Digit: pixels >= 128 (light pixels)
+        original_gray = img_rgb[:, :, 0]  # Use the original grayscale values
+        mask_bg = original_gray < 128
+        mask_digit = original_gray >= 128
+        
         if domain_config == 0:  # Domain 0: Blue background, red digit
             if label == 0:
                 # Blue background, red digit
-                mask_bg = img_rgb[:, :, 0] < 100
                 img_rgb[mask_bg] = (0, 0, 255)  # Blue background
-                mask_digit = img_rgb[:, :, 0] > 128
                 img_rgb[mask_digit] = (255, 0, 0)  # Red digit
             elif label == 1:
                 # Green background, yellow digit
-                mask_bg = img_rgb[:, :, 0] < 100
                 img_rgb[mask_bg] = (0, 255, 0)  # Green background
-                mask_digit = img_rgb[:, :, 0] > 128
                 img_rgb[mask_digit] = (255, 255, 0)  # Yellow digit
             elif label == 2:
                 # Black background, white digit
-                mask_bg = img_rgb[:, :, 0] < 100
                 img_rgb[mask_bg] = (0, 0, 0)  # Black background
-                mask_digit = img_rgb[:, :, 0] > 128
                 img_rgb[mask_digit] = (255, 255, 255)  # White digit
             
         elif domain_config == 1:  # Domain 1: Pink background, orange digit / Purple background, white digit / Silver background, gold digit
             if label == 0:
                 # Pink background, orange digit
-                mask_bg = img_rgb[:, :, 0] < 100
                 img_rgb[mask_bg] = (255, 192, 203)  # Pink background
-                mask_digit = img_rgb[:, :, 0] > 128
                 img_rgb[mask_digit] = (255, 165, 0)  # Orange digit
             elif label == 1:
                 # Purple background, white digit
-                mask_bg = img_rgb[:, :, 0] < 100
                 img_rgb[mask_bg] = (128, 0, 128)  # Purple background
-                mask_digit = img_rgb[:, :, 0] > 128
                 img_rgb[mask_digit] = (255, 255, 255)  # White digit
             elif label == 2:
                 # Silver background, gold digit
-                mask_bg = img_rgb[:, :, 0] < 100
                 img_rgb[mask_bg] = (192, 192, 192)  # Silver background
-                mask_digit = img_rgb[:, :, 0] > 128
                 img_rgb[mask_digit] = (255, 215, 0)  # Gold digit
             
-        elif domain_config == 2:  # Test Domain: Gray background, neon digit / Offwhite background, shocking pink digit / Red background, white digit
+        elif domain_config == 2:  # Domain 2: Mint digit, Saddle Brown background
+            if label == 0:
+                # Saddle Brown background, Mint digit
+                img_rgb[mask_bg] = (139, 69, 19)  # Saddle Brown background
+                img_rgb[mask_digit] = (62, 180, 137)  # Mint digit
+            elif label == 1:
+                # Saddle Brown background, Mint digit
+                img_rgb[mask_bg] = (139, 69, 19)  # Saddle Brown background
+                img_rgb[mask_digit] = (62, 180, 137)  # Mint digit
+            elif label == 2:
+                # Saddle Brown background, Mint digit
+                img_rgb[mask_bg] = (139, 69, 19)  # Saddle Brown background
+                img_rgb[mask_digit] = (62, 180, 137)  # Mint digit
+                
+        elif domain_config == 3:  # Test Domain 0: Anti-domain 0 (swap colors between classes)
+            if label == 0:
+                # Class 0 gets class 2 colors: Black background, white digit
+                img_rgb[mask_bg] = (0, 0, 0)  # Black background
+                img_rgb[mask_digit] = (255, 255, 255)  # White digit
+            elif label == 1:
+                # Class 1 gets class 0 colors: Blue background, red digit
+                img_rgb[mask_bg] = (0, 0, 255)  # Blue background
+                img_rgb[mask_digit] = (255, 0, 0)  # Red digit
+            elif label == 2:
+                # Class 2 gets class 1 colors: Green background, yellow digit
+                img_rgb[mask_bg] = (0, 255, 0)  # Green background
+                img_rgb[mask_digit] = (255, 255, 0)  # Yellow digit
+                
+        elif domain_config == 4:  # Test Domain 1: Anti-domain 1 (swap colors between classes)
+            if label == 0:
+                # Class 0 gets class 2 colors: Silver background, gold digit
+                img_rgb[mask_bg] = (192, 192, 192)  # Silver background
+                img_rgb[mask_digit] = (255, 215, 0)  # Gold digit
+            elif label == 1:
+                # Class 1 gets class 0 colors: Pink background, orange digit
+                img_rgb[mask_bg] = (255, 192, 203)  # Pink background
+                img_rgb[mask_digit] = (255, 165, 0)  # Orange digit
+            elif label == 2:
+                # Class 2 gets class 1 colors: Purple background, white digit
+                img_rgb[mask_bg] = (128, 0, 128)  # Purple background
+                img_rgb[mask_digit] = (255, 255, 255)  # White digit
+                
+        elif domain_config == 5:  # Test Domain 2: New Domain Same Colors
+            if label == 0:
+                # Off-white background, neon electric blue digit
+                img_rgb[mask_bg] = (255, 255, 240)  # Off-white background
+                img_rgb[mask_digit] = (0, 191, 255)  # Neon electric blue
+            elif label == 1:
+                # Off-white background, neon electric blue digit
+                img_rgb[mask_bg] = (255, 255, 240)  # Off-white background
+                img_rgb[mask_digit] = (0, 191, 255)  # Neon electric blue
+            elif label == 2:
+                # Off-white background, neon electric blue digit
+                img_rgb[mask_bg] = (255, 255, 240)  # Off-white background
+                img_rgb[mask_digit] = (0, 191, 255)  # Neon electric blue
+                
+        elif domain_config == 6:  # Test Domain 3: New domain Unique colors
             if label == 0:
                 # Gray background, neon digit
-                mask_bg = img_rgb[:, :, 0] < 100
-                img_rgb[mask_bg] = (128, 128, 128)  # Gray background
-                mask_digit = img_rgb[:, :, 0] > 128
+                img_rgb[mask_bg] = (90, 90, 90)  # Gray background
                 img_rgb[mask_digit] = (0, 255, 127)  # Neon green
             elif label == 1:
                 # Offwhite background, shocking pink digit
-                mask_bg = img_rgb[:, :, 0] < 100
                 img_rgb[mask_bg] = (255, 255, 240)  # Offwhite background
-                mask_digit = img_rgb[:, :, 0] > 128
                 img_rgb[mask_digit] = (255, 20, 147)  # Shocking pink
             elif label == 2:
                 # Red background, white digit
-                mask_bg = img_rgb[:, :, 0] < 100
                 img_rgb[mask_bg] = (255, 0, 0)  # Red background
-                mask_digit = img_rgb[:, :, 0] > 128
                 img_rgb[mask_digit] = (255, 255, 255)  # White digit
             
         return Image.fromarray(img_rgb.astype(np.uint8))
@@ -122,21 +167,32 @@ def download_and_process_mnist():
         root='./data', train=False, download=True, transform=transform
     )
     
-    # Filter for classes 0, 1, 2
+    # Filter for classes 0, 1, 2 with equal distribution
     train_indices = []
     test_indices = []
     
+    # Count samples per class
+    train_class_counts = {0: 0, 1: 0, 2: 0}
+    test_class_counts = {0: 0, 1: 0, 2: 0}
+    
+    # Collect training samples (500 per class = 1500 total)
     for i, (_, label) in enumerate(train_dataset):
-        if label in [0, 1, 2]:
+        if label in [0, 1, 2] and train_class_counts[label] < 500:
             train_indices.append(i)
-            if len(train_indices) >= 1500:  # 500 per class
+            train_class_counts[label] += 1
+            if sum(train_class_counts.values()) >= 1500:  # All classes have 500 samples
                 break
     
+    # Collect test samples (200 per class = 600 total)
     for i, (_, label) in enumerate(test_dataset):
-        if label in [0, 1, 2]:
+        if label in [0, 1, 2] and test_class_counts[label] < 200:
             test_indices.append(i)
-            if len(test_indices) >= 600:  # 200 per class
+            test_class_counts[label] += 1
+            if sum(test_class_counts.values()) >= 600:  # All classes have 200 samples
                 break
+    
+    print(f"Training samples per class: {train_class_counts}")
+    print(f"Test samples per class: {test_class_counts}")
     
     # Create subsets
     from torch.utils.data import Subset
@@ -157,7 +213,7 @@ def download_and_process_mnist():
     test_pil_data = convert_to_pil(test_subset)
     
     # Create color-augmented datasets for each domain
-    domains = [0, 1]  # 2 training domains
+    domains = [0, 1, 2]  # 3 training domains
     
     for domain in domains:
         # Create domain directory
@@ -172,20 +228,23 @@ def download_and_process_mnist():
             img_path = os.path.join(domain_dir, f'img_{i}_label_{label}.png')
             img.save(img_path)
     
-    # Save test data with domain 2 augmentation (test domain)
-    test_dir = 'data/processed/test_domain'
-    os.makedirs(test_dir, exist_ok=True)
+    # Save test data with multiple test domains
+    test_domains = [3, 4, 5, 6]  # Test domains: 0, 1, 2, 3
     
-    # Create test dataset with domain 2 augmentation
-    test_augmented_dataset = ColorAugmentedMNIST(test_pil_data, 2)
-    
-    for i, (img, label) in enumerate(test_augmented_dataset):
-        img_path = os.path.join(test_dir, f'img_{i}_label_{label}.png')
-        img.save(img_path)
+    for test_domain_idx, domain_config in enumerate(test_domains):
+        test_dir = f'data/processed/test_domain_{test_domain_idx}'
+        os.makedirs(test_dir, exist_ok=True)
+        
+        # Create test dataset with the specified domain augmentation
+        test_augmented_dataset = ColorAugmentedMNIST(test_pil_data, domain_config)
+        
+        for i, (img, label) in enumerate(test_augmented_dataset):
+            img_path = os.path.join(test_dir, f'img_{i}_label_{label}.png')
+            img.save(img_path)
     
     print("Data generation completed!")
     print(f"Training domains created: {domains}")
-    print("Test domain created: test_domain (with domain 2 augmentation)")
+    print(f"Test domains created: test_domain_0, test_domain_1, test_domain_2, test_domain_3")
     print("Images saved in data/processed/")
 
 if __name__ == "__main__":

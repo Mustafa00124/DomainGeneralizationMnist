@@ -1,0 +1,30 @@
+{
+  "model_name": "erm_cnn_5epochs_final",
+  "checkpoint_path": "checkpoints/cnn/erm/erm_cnn_5epochs_final.pth",
+  "timestamp": "2025-09-02T17:03:27.400565",
+  "domain_results": {
+    "train_domain_0": {
+      "accuracy": 1.0
+    },
+    "train_domain_1": {
+      "accuracy": 1.0
+    },
+    "test_domain_0": {
+      "accuracy": 0.0
+    },
+    "test_domain_1": {
+      "accuracy": 0.008333333333333333
+    },
+    "test_domain_2": {
+      "accuracy": 0.36833333333333335
+    },
+    "test_domain_3": {
+      "accuracy": 0.33
+    }
+  },
+  "summary": {
+    "average_training_accuracy": 1.0,
+    "test_accuracy": 0.1766666666666667,
+    "domain_generalization_gap": 0.8233333333333333
+  }
+}

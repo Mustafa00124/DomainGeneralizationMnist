@@ -11,7 +11,7 @@ import json
 from datetime import datetime
 
 from models import get_model
-from dataset import get_domain_dataloaders
+from dataset import get_domain_dataloaders, get_multiple_test_dataloaders
 
 def load_model(checkpoint_path, device):
     """Load a trained model from checkpoint"""
@@ -90,23 +90,63 @@ def save_results_to_file(results, checkpoint_path, avg_train_acc, test_acc, resu
     
     print(f"Results saved to {results_file}")
 
-def plot_confusion_matrix(y_true, y_pred, save_path='confusion_matrix.png'):
-    """Plot confusion matrix"""
-    cm = confusion_matrix(y_true, y_pred)
+def plot_all_domains_confusion_matrices(results, save_path='all_domains_confusion_matrix.png'):
+    """Plot confusion matrices for all domains in a single figure"""
     
-    plt.figure(figsize=(8, 6))
-    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
-                xticklabels=['0', '1', '2'], 
-                yticklabels=['0', '1', '2'])
-    plt.title('Confusion Matrix')
-    plt.ylabel('True Label')
-    plt.xlabel('Predicted Label')
+    # Get all domain names
+    domain_names = list(results.keys())
+    
+    # Calculate grid dimensions
+    n_domains = len(domain_names)
+    n_cols = 3  # 3 columns
+    n_rows = (n_domains + n_cols - 1) // n_cols  # Ceiling division
+    
+    # Create subplot grid
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(15, 5 * n_rows))
+    if n_rows == 1:
+        axes = axes.reshape(1, -1)
+    
+    # Plot confusion matrix for each domain
+    for idx, domain_name in enumerate(domain_names):
+        row = idx // n_cols
+        col = idx % n_cols
+        
+        if n_rows == 1:
+            ax = axes[col]
+        else:
+            ax = axes[row, col]
+        
+        # Get predictions and targets for this domain
+        predictions = results[domain_name]['predictions']
+        targets = results[domain_name]['targets']
+        accuracy = results[domain_name]['accuracy']
+        
+        # Create confusion matrix
+        cm = confusion_matrix(targets, predictions)
+        
+        # Plot heatmap
+        sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', 
+                    xticklabels=['0', '1', '2'], 
+                    yticklabels=['0', '1', '2'], ax=ax)
+        ax.set_title(f'{domain_name}\nAccuracy: {accuracy:.3f}', fontsize=10)
+        ax.set_ylabel('True Label')
+        ax.set_xlabel('Predicted Label')
+    
+    # Remove empty subplots
+    for idx in range(n_domains, n_rows * n_cols):
+        row = idx // n_cols
+        col = idx % n_cols
+        if n_rows == 1:
+            axes[col].set_visible(False)
+        else:
+            axes[row, col].set_visible(False)
+    
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches='tight')
     plt.close()
-    print(f"Confusion matrix saved to {save_path}")
+    print(f"All domains confusion matrix saved to {save_path}")
 
-def test_domain_performance(model, train_domains, test_domain, device, batch_size=32):
+def test_domain_performance(model, train_domains, test_domains, device, batch_size=32):
     """Test model performance on all domains"""
     results = {}
     
@@ -115,7 +155,7 @@ def test_domain_performance(model, train_domains, test_domain, device, batch_siz
         print(f"\nTesting on training domain {domain}...")
         train_loaders, _ = get_domain_dataloaders(batch_size=batch_size, 
                                                 train_domains=[domain], 
-                                                test_domain='test_domain')
+                                                test_domain='test_domain_0')
         
         domain_loader = train_loaders[f'domain_{domain}']
         accuracy, predictions, targets = evaluate_model(model, domain_loader, device)
@@ -126,19 +166,21 @@ def test_domain_performance(model, train_domains, test_domain, device, batch_siz
         }
         print(f"Domain {domain} accuracy: {accuracy:.4f}")
     
-    # Test on test domain
-    print(f"\nTesting on test domain...")
-    _, test_loader = get_domain_dataloaders(batch_size=batch_size, 
-                                          train_domains=train_domains, 
-                                          test_domain=test_domain)
-    
-    accuracy, predictions, targets = evaluate_model(model, test_loader, device)
-    results['test_domain'] = {
-        'accuracy': accuracy,
-        'predictions': predictions,
-        'targets': targets
-    }
-    print(f"Test domain accuracy: {accuracy:.4f}")
+    # Test on each test domain
+    for test_domain in test_domains:
+        print(f"\nTesting on test domain {test_domain}...")
+        _, test_loaders = get_multiple_test_dataloaders(batch_size=batch_size, 
+                                                      train_domains=train_domains, 
+                                                      test_domains=[test_domain])
+        
+        test_loader = test_loaders[test_domain]
+        accuracy, predictions, targets = evaluate_model(model, test_loader, device)
+        results[test_domain] = {
+            'accuracy': accuracy,
+            'predictions': predictions,
+            'targets': targets
+        }
+        print(f"{test_domain} accuracy: {accuracy:.4f}")
     
     return results
 
@@ -178,7 +220,7 @@ def main():
     model = load_model(args.checkpoint, device)
     
     # Test on test domain
-    _, test_loader = get_domain_dataloaders(batch_size=args.batch_size)
+    _, test_loader = get_domain_dataloaders(batch_size=args.batch_size, train_domains=[0, 1], test_domain='test_domain_0')
     
     print("\nEvaluating model on test domain...")
     accuracy, predictions, targets = evaluate_model(model, test_loader, device)
@@ -190,29 +232,13 @@ def main():
     print("\nClassification Report:")
     print(classification_report(targets, predictions, target_names=['0', '1', '2']))
     
-    # Plot confusion matrix
-    if args.plot_confusion:
-        model_name = os.path.basename(args.checkpoint).split(".")[0]
-        # Get method and mode from checkpoint
-        checkpoint = torch.load(args.checkpoint, map_location=device)
-        method = checkpoint.get('method', 'erm')
-        consensus_mode = checkpoint.get('consensus_mode', 'parameter')
-        
-        if method == 'consensus':
-            results_dir = f'results/consensus_{consensus_mode}'
-        else:
-            results_dir = f'results/{method}'
-        
-        os.makedirs(results_dir, exist_ok=True)
-        plot_confusion_matrix(targets, predictions, 
-                            save_path=os.path.join(results_dir, f'confusion_matrix_{model_name}.png'))
-    
     # Test on all domains if requested
     if args.test_all_domains:
         print("\n" + "="*50)
         print("Testing on all domains...")
         train_domains = [0, 1]
-        results = test_domain_performance(model, train_domains, 'test_domain', device, args.batch_size)
+        test_domains = ['test_domain_0', 'test_domain_1', 'test_domain_2', 'test_domain_3']
+        results = test_domain_performance(model, train_domains, test_domains, device, args.batch_size)
         
         print("\n" + "="*50)
         print("Domain Performance Summary:")
@@ -222,24 +248,50 @@ def main():
         # Calculate average performance on training domains
         train_accuracies = [results[f'train_domain_{i}']['accuracy'] for i in train_domains]
         avg_train_acc = np.mean(train_accuracies)
-        test_acc = results['test_domain']['accuracy']
+        
+        # Calculate average performance on test domains
+        test_accuracies = [results[test_domain]['accuracy'] for test_domain in test_domains]
+        avg_test_acc = np.mean(test_accuracies)
         
         print(f"\nAverage training domain accuracy: {avg_train_acc:.4f}")
-        print(f"Test domain accuracy: {test_acc:.4f}")
-        print(f"Domain generalization gap: {avg_train_acc - test_acc:.4f}")
+        print(f"Average test domain accuracy: {avg_test_acc:.4f}")
+        print(f"Domain generalization gap: {avg_train_acc - avg_test_acc:.4f}")
+        
+        # Plot confusion matrices for all domains
+        if args.plot_confusion:
+            model_name = os.path.basename(args.checkpoint).split(".")[0]
+            # Get method and mode from checkpoint
+            checkpoint = torch.load(args.checkpoint, map_location=device)
+            method = checkpoint.get('method', 'erm')
+            consensus_mode = checkpoint.get('consensus_mode', 'parameter')
+            model_type = checkpoint.get('model_type', 'cnn')
+            
+            if method == 'consensus':
+                results_dir = f'results/{model_type}/consensus_{consensus_mode}'
+            elif method == 'alpha_blending':
+                results_dir = f'results/{model_type}/alpha_blending_{consensus_mode}'
+            else:
+                results_dir = f'results/{model_type}/{method}'
+            
+            os.makedirs(results_dir, exist_ok=True)
+            plot_all_domains_confusion_matrices(results, 
+                                             save_path=os.path.join(results_dir, f'all_domains_confusion_matrix_{model_name}.png'))
         
         # Save results to file
         checkpoint = torch.load(args.checkpoint, map_location=device)
         method = checkpoint.get('method', 'erm')
         consensus_mode = checkpoint.get('consensus_mode', 'parameter')
+        model_type = checkpoint.get('model_type', 'cnn')
         
         if method == 'consensus':
-            results_dir = f'results/consensus_{consensus_mode}'
+            results_dir = f'results/{model_type}/consensus_{consensus_mode}'
+        elif method == 'alpha_blending':
+            results_dir = f'results/{model_type}/alpha_blending_{consensus_mode}'
         else:
-            results_dir = f'results/{method}'
+            results_dir = f'results/{model_type}/{method}'
         
         os.makedirs(results_dir, exist_ok=True)
-        save_results_to_file(results, args.checkpoint, avg_train_acc, test_acc, results_dir)
+        save_results_to_file(results, args.checkpoint, avg_train_acc, avg_test_acc, results_dir)
 
 if __name__ == "__main__":
     main()

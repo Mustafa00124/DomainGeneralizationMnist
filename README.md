@@ -61,13 +61,61 @@ DomainGeneralizationMnist/
 │   ├── processed/     # Color-augmented images
 │   ├── domain_samples.png      # Domain visualization
 │   └── color_statistics.png    # Color distribution plots
-├── checkpoints/       # Saved model weights
-├── results/           # Test results and analysis
-│   ├── *.png         # Confusion matrices
-│   ├── *_results.json # Detailed results in JSON format
-│   └── *_summary.txt  # Text summaries
+├── checkpoints/       # Saved model weights (organized by model type and method)
+│   ├── cnn/           # CNN model checkpoints
+│   │   ├── erm/       # ERM method checkpoints
+│   │   ├── consensus_parameter/  # Consensus parameter mode checkpoints
+│   │   └── consensus_block/      # Consensus block mode checkpoints
+│   └── fc/            # FC model checkpoints
+│       └── erm/       # ERM method checkpoints
+├── results/           # Test results and analysis (organized by model type and method)
+│   ├── cnn/           # CNN model results
+│   │   ├── erm/       # ERM method results
+│   │   ├── consensus_parameter/  # Consensus parameter mode results
+│   │   └── consensus_block/      # Consensus block mode results
+│   └── fc/            # FC model results
+│       └── erm/       # ERM method results
 └── logs/             # Training logs
 ```
+
+## Organized Folder Structure
+
+The project uses an organized folder structure to keep checkpoints and results clean and easily accessible:
+
+### Checkpoints Organization
+```
+checkpoints/
+├── cnn/                    # CNN model checkpoints
+│   ├── erm/               # ERM method
+│   │   ├── model1_final.pth
+│   │   └── model2_final.pth
+│   ├── consensus_parameter/  # Consensus parameter mode
+│   │   └── model3_final.pth
+│   └── consensus_block/      # Consensus block mode
+│       └── model4_final.pth
+└── fc/                     # FC model checkpoints
+    └── erm/                # ERM method
+        └── model5_final.pth
+```
+
+### Results Organization
+```
+results/
+├── cnn/                    # CNN model results
+│   ├── erm/               # ERM method results
+│   │   ├── model1_final_results.json
+│   │   └── confusion_matrix_model1_final.png
+│   ├── consensus_parameter/  # Consensus parameter mode results
+│   └── consensus_block/      # Consensus block mode results
+└── fc/                     # FC model results
+    └── erm/                # ERM method results
+```
+
+### Benefits
+- **Easy Navigation**: Quickly find models by type (cnn/fc) and method (erm/consensus)
+- **Clean Organization**: No more mixed files in root directories
+- **Scalable**: Easy to add new models and methods
+- **Consistent**: All results follow the same structure
 
 ## Setup Instructions
 
@@ -97,7 +145,7 @@ python train.py --model cnn --model_name my_cnn_consensus_param --method consens
 
 Train a CNN model with Consensus Optimization (Block Mode):
 ```bash
-python train.py --model cnn --model_name my_cnn_consensus_block --method consensus --consensus_mode block --consensus_threshold 0.3 --epochs 50
+python3 train.py --model cnn --model_name my_cnn_consensus_block --method consensus --consensus_mode block --consensus_threshold 0.7 --epochs 20
 ```
 
 Train an FC model:
@@ -122,7 +170,7 @@ python test.py --checkpoint checkpoints/my_cnn_model_best.pth
 
 Test on all domains and plot confusion matrix:
 ```bash
-python test.py --checkpoint checkpoints/my_cnn_model_best.pth --test_all_domains --plot_confusion
+python3 test.py  --test_all_domains --plot_confusion --checkpoint checkpoints/my_cnn_consensus_param.pth
 ```
 
 ## Expected Results

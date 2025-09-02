@@ -85,6 +85,30 @@ def get_domain_dataloaders(batch_size=32, train_domains=[0, 1, 2, 3], test_domai
     
     return train_loaders, test_loader
 
+def get_multiple_test_dataloaders(batch_size=32, train_domains=[0, 1], test_domains=['test_domain_0', 'test_domain_1', 'test_domain_2', 'test_domain_3']):
+    """
+    Get dataloaders for training and multiple testing domains
+    """
+    train_transform, test_transform = get_transforms()
+    
+    # Training dataloaders for each domain
+    train_loaders = {}
+    for domain in train_domains:
+        domain_path = f'data/processed/domain_{domain}'
+        dataset = DomainMNISTDataset(domain_path, transform=train_transform)
+        dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=2)
+        train_loaders[f'domain_{domain}'] = dataloader
+    
+    # Test dataloaders for each test domain
+    test_loaders = {}
+    for test_domain in test_domains:
+        test_path = f'data/processed/{test_domain}'
+        test_dataset = DomainMNISTDataset(test_path, transform=test_transform)
+        test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=2)
+        test_loaders[test_domain] = test_loader
+    
+    return train_loaders, test_loaders
+
 def get_combined_train_loader(batch_size=32, train_domains=[0, 1, 2, 3]):
     """
     Get a combined dataloader that includes all training domains
